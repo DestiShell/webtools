@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebStudio</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sacramento&family=Inter:wght@200;300;400;500;600&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #050505;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        /* Adaptive theme background — blur shader with cyan/purple gradients */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 150vw;
+            height: 150vh;
+            background:
+                radial-gradient(circle at 40% 50%, rgba(34, 211, 238, 0.25) 0%, transparent 40%),
+                radial-gradient(circle at 60% 70%, rgba(139, 92, 246, 0.25) 0%, transparent 40%);
+            filter: blur(100px);
+            z-index: 0;
+            animation: drift 25s infinite alternate ease-in-out;
+        }
+
+        @keyframes drift {
+            0% {
+                transform: translate(-8%, -8%);
+            }
+
+            100% {
+                transform: translate(8%, 8%);
+            }
+        }
+
+        .splash {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transform: scale(0.95);
+            animation: containerIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+        }
+
+        @keyframes containerIn {
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Subtitle appears MUCH earlier and smoother */
+        .subtitle {
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 300;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 2px;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: subtitleIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+            /* Extra liquid glass glow */
+            filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.1));
+        }
+
+        @keyframes subtitleIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hello-svg {
+            width: 620px;
+            height: 140px;
+            overflow: visible;
+        }
+
+        /* The drawn stroke - cleaner, less colorful, more "premium glass" */
+        .draw-stroke {
+            font-family: 'Sacramento', cursive;
+            font-size: 100px;
+            fill: none;
+            stroke: url(#glassStroke);
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 1500;
+            stroke-dashoffset: 1500;
+            animation: drawWrite 3s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
+            /* Soft blur on stroke for refractive feel */
+            filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.15));
+        }
+
+        @keyframes drawWrite {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* Glass fill - very subtle, like real water on glass */
+        .draw-fill {
+            font-family: 'Sacramento', cursive;
+            font-size: 100px;
+            fill: url(#glassFill);
+            opacity: 0;
+            /* Adding turbulence filter to the fill ONLY */
+            filter: url(#liquidDistort);
+            animation: fillReveal 2s ease 3s forwards;
+        }
+
+        @keyframes fillReveal {
+            to {
+                opacity: 0.9;
+            }
+        }
+
+        /* Caustic glow behind the text */
+        .draw-glow {
+            font-family: 'Sacramento', cursive;
+            font-size: 100px;
+            fill: rgba(255, 255, 255, 0.08);
+            /* White/silver glow instead of cyan */
+            filter: blur(24px);
+            opacity: 0;
+            animation: fillReveal 2.5s ease 2.5s forwards;
+        }
+
+        /* Elegant progress */
+        .progress-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            height: 1px;
+            width: 0%;
+            background: linear-gradient(90deg,
+                    transparent,
+                    rgba(255, 255, 255, 0.3),
+                    rgba(255, 255, 255, 0.8),
+                    rgba(255, 255, 255, 0.3),
+                    transparent);
+            animation: progressGrow 5s cubic-bezier(0.2, 0, 0.1, 1) 0.3s forwards;
+            z-index: 2;
+        }
+
+        @keyframes progressGrow {
+            to {
+                width: 100%;
+            }
+        }
+
+        .brand {
+            position: fixed;
+            bottom: 35px;
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.15);
+            z-index: 1;
+            opacity: 0;
+            animation: fadeIn 1.5s ease 4s forwards;
+        }
+
+        .splash-out {
+            animation: fadeOut 0.9s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: scale(1.05);
+                filter: blur(8px);
+            }
+        }
+
+        .bar-out {
+            animation: barOut 0.5s ease forwards !important;
+        }
+
+        @keyframes barOut {
+            to {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="splash" id="splash">
+        <!-- Subtitle now appears at 0.3s (during animation start) -->
+        <div class="subtitle">WebStudio by</div>
+
+        <svg class="hello-svg" viewBox="0 0 620 140">
+            <defs>
+                <!-- Liquid Glass Distortion — tuned for "premium", less chaotic, slower -->
+                <filter id="liquidDistort" x="-10%" y="-10%" width="120%" height="120%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" result="noise" seed="1">
+                        <animate attributeName="baseFrequency" values="0.012;0.018;0.012" dur="10s"
+                            repeatCount="indefinite" />
+                    </feTurbulence>
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R"
+                        yChannelSelector="G" />
+                </filter>
+
+                <!-- Mature, premium glass stroke: Silver/White/Ice rather than Rainbow -->
+                <linearGradient id="glassStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.7)" />
+                    <stop offset="30%" stop-color="rgba(200,220,255,0.9)" />
+                    <stop offset="50%" stop-color="rgba(255,255,255,0.5)" />
+                    <stop offset="70%" stop-color="rgba(220,210,255,0.9)" />
+                    <stop offset="100%" stop-color="rgba(255,255,255,0.8)" />
+                </linearGradient>
+
+                <!-- Glass Fill: Deep refraction -->
+                <linearGradient id="glassFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.3)" />
+                    <stop offset="20%" stop-color="rgba(255,255,255,0.05)" />
+                    <stop offset="50%" stop-color="rgba(255,255,255,0.01)" />
+                    <stop offset="80%" stop-color="rgba(255,255,255,0.08)" />
+                    <stop offset="100%" stop-color="rgba(255,255,255,0.25)" />
+                </linearGradient>
+            </defs>
+
+            <text x="50%" y="100" text-anchor="middle" class="draw-glow">sekyndochka</text>
+            <text x="50%" y="100" text-anchor="middle" class="draw-fill">sekyndochka</text>
+            <text x="50%" y="100" text-anchor="middle" class="draw-stroke">sekyndochka</text>
+        </svg>
+    </div>
+
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="brand">SEKYNDA</div>
+
+    <script>
+        setTimeout(function () {
+            document.getElementById('splash').classList.add('splash-out');
+            document.getElementById('progressBar').classList.add('bar-out');
+
+            setTimeout(function () {
+                var here = window.location.href;
+                window.location.href = here.replace('splash.html', 'home.html');
+            }, 850); // Slightly longer fade duration
+        }, 5500);
+    </script>
+</body>
+
+</html>
