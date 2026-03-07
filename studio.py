@@ -973,3 +973,4 @@ class StudioWindow(QMainWindow):
             }
         """)
         msg_box.exec()
+        # 1

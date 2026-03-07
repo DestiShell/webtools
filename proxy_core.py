@@ -152,7 +152,7 @@ def run_proxy_server(signals):
     if not HAS_MITMPROXY:
         print("[PROXY] mitmproxy not available, proxy server disabled")
         return
-
+    # 1
     try:
         async def loop():
             opts = options.Options(listen_host='127.0.0.1', listen_port=8085)

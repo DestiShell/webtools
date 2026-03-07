@@ -41,3 +41,4 @@ new_file = f"""def get_theme(theme_name='theme-standard'):
 with codecs.open('theme_refactored.py', 'w', 'utf-8') as f:
     f.write(new_file)
 print("done")
+#1

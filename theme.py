@@ -1413,3 +1413,4 @@ def get_theme(theme_name='theme-standard', adaptive_bg=None):
         "warning": f"qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {C['warning']}, stop:1 #d97706)",
     }
     return C, STYLESHEET
+#1

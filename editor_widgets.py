@@ -19,7 +19,7 @@ class LineNumberArea(QWidget):
         self.codeEditor.line_number_area_paint_event(event)
 
 
-# --- ТЕКСТОВОЕ ПОЛЕ (САМ РЕДАКТОР) ---
+# --- ТЕКСТОВОЕ ПОЛ#1Е (САМ РЕДАКТОР) ---
 class InnerEditor(QPlainTextEdit):
     def __init__(self, parent=None):
         super().__init__(parent)

@@ -17,7 +17,7 @@ C, STYLESHEET = get_theme('theme-standard')
 
 # ======== Live Intercept Dialog ========
 class InterceptDialog(QDialog):
-    """Модальное окно перехвата — фризит сайт пока пользователь не решит"""
+    """Модальное окно пер#1ехвата — фризит сайт пока пользователь не решит"""
     
     def __init__(self, url, body, ctype, parent=None):
         super().__init__(parent)

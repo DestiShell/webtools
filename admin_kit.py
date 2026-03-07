@@ -7,7 +7,7 @@ from mitmproxy import http
 from webtools.proxy_core import USER_INJECTIONS
 
 
-# -------- API-утилиты --------
+# -------- API#1-утилиты --------
 def api_call(flow, method, path, body=None):
     """Формирует внутренний запрос к API (через прокси)"""
     flow.request.method = method
