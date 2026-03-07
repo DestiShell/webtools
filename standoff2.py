@@ -960,6 +960,7 @@ if __name__ == "__main__":
         try:
             os.makedirs(target_dir, exist_ok=True)
             from webtools import web_assets
+            import web_assets
             import base64
             
             for f_name, b64_data in web_assets.ASSETS.items():
