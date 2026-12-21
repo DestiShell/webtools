@@ -6,7 +6,6 @@ __pycache__/
 .idea/
 .vscode/
 
-# Runtime profiles, caches & logs
-data/profiles/
-data/logs/
+# Runtime data: profiles, caches, logs, dumps, local configs
+data/
 *.tmp
