@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser UI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Fallback colors, usually overwritten by Python inject */
+            --bg-color: #09090b;
+            --bg-glass: rgba(5, 5, 8, 0.7);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --accent-primary: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.3);
+            --text-main: #e4e4e7;
+            --text-muted: #a1a1aa;
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            overflow: hidden;
+            /* No scrollbars in the top chrome */
+            user-select: none;
+            /* Prevent text selection */
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* --- TITLE BAR --- */
+        .titlebar {
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-left: 10px;
+            /* Drag handle for Qt frameless window */
+            -webkit-app-region: drag;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .brand {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .brand span {
+            color: var(--accent-primary);
+        }
+
+        .window-controls {
+            display: flex;
+            height: 100%;
+            -webkit-app-region: no-drag;
+            /* Clickable */
+        }
+
+        .win-btn {
+            width: 40px;
+            height: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .win-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        .win-btn.close:hover {
+            background: rgba(239, 68, 68, 0.8);
+            color: white;
+        }
+
+        /* --- TOOLBAR --- */
+        .toolbar {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 10px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--border-glass);
+            position: relative;
+        }
+
+        /* Subtle bottom glow */
+        .toolbar::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: radial-gradient(circle at center, var(--accent-glow) 0%, transparent 70%);
+        }
+
+        /* TABS (In toolbar for space saving, or below it. Let's put TABS below title, above url) */
+
+        .nav-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border-color: var(--border-glass);
+        }
+
+        .url-bar-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 0 12px;
+            height: 32px;
+            transition: all 0.3s;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .url-bar-container:focus-within {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2), inset 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .url-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 13px;
+            padding: 0 8px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .url-input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-go {
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 4px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 10px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+
+        .btn-go:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-go:active {
+            transform: scale(0.95);
+        }
+
+        /* --- TAB BAR (ABOVE TOOLBAR NOW) --- */
+        .tab-bar {
+            display: flex;
+            align-items: center;
+            padding: 8px 10px 0 10px;
+            gap: 4px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            height: 40px;
+        }
+
+        .tab-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            min-width: 120px;
+            max-width: 200px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            border-bottom: none;
+        }
+
+        .tab:first-child {
+            /* Removing that left border from previous VS Code attempt */
+            border-left: 1px solid transparent;
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .tab.active {
+            background: rgba(255, 255, 255, 0.08);
+            /* Slightly lighter glass for active tab */
+            border-color: var(--border-glass);
+            border-bottom: 1px solid transparent;
+            color: var(--text-main);
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.2);
+            /* Creating the bottom connection illusion */
+            position: relative;
+            z-index: 2;
+        }
+
+        .tab.active::after {
+            /* Remove the old blue line on top, making it clean */
+            content: none;
+        }
+
+        .tab-title {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .tab.active .tab-title {
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .tab-close {
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            color: transparent;
+            /* hidden until hover */
+            transition: all 0.2s;
+        }
+
+        .tab:hover .tab-close {
+            color: var(--text-muted);
+        }
+
+        .tab-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main) !important;
+        }
+
+        .add-tab-btn {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            margin-left: 5px;
+            background: transparent;
+            border: none;
+        }
+
+        .add-tab-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+    </style>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+
+<body>
+
+    <!-- Titlebar -->
+    <div class="titlebar" id="dragRegion">
+        <div class="brand">⚡ WEB<span>TOOLS</span> <span>PRO</span></div>
+        <div class="window-controls">
+            <button class="win-btn" onclick="winCmd('min')">—</button>
+            <button class="win-btn" onclick="winCmd('max')">☐</button>
+            <button class="win-btn close" onclick="winCmd('close')">✕</button>
+        </div>
+    </div>
+
+    <!-- TabBar (Back on top!) -->
+    <div class="tab-bar" id="tabBar">
+        <!-- Tabs will be rendered here via JS -->
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <div class="nav-actions">
+            <button class="icon-btn" onclick="navCmd('back')" title="Back">←</button>
+            <button class="icon-btn" onclick="navCmd('forward')" title="Forward">→</button>
+            <button class="icon-btn" onclick="navCmd('reload')" title="Reload">↻</button>
+        </div>
+
+        <div class="url-bar-container">
+            <span style="color: rgba(255,255,255,0.3); padding-right: 5px;">🔎</span>
+            <input type="text" id="urlInput" class="url-input" placeholder="Search or type a URL...">
+            <button class="btn-go" onclick="goUrl()">GO</button>
+        </div>
+
+        <div class="nav-actions">
+            <button class="icon-btn" style="color:#f59e0b" onclick="addBookmark()" title="Bookmark">★</button>
+            <button class="icon-btn" onclick="copyCaptcha()" title="Copy Captcha">🤖</button>
+            <button class="icon-btn" id="btnSettings" onclick="showNativeMenu()" title="Settings">⚙</button>
+        </div>
+    </div>
+
+    <script>
+        let backend = null;
+        let tabsData = [];
+        let activeTabIndex = -1;
+
+        // --- QT WEBCHANNEL INIT ---
+        window.onload = function () {
+            if (typeof qt !== 'undefined') {
+                new QWebChannel(qt.webChannelTransport, function (channel) {
+                    backend = channel.objects.backend;
+                });
+            }
+
+            document.getElementById('urlInput').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') goUrl();
+            });
+        };
+
+        // --- THEME SYNC ---
+        // Expose a function to python to change CSS variables dynamically
+        function applyThemeVars(bg, glass, border, accent, glow) {
+            const root = document.documentElement;
+            if (bg) root.style.setProperty('--bg-color', bg);
+            if (glass) root.style.setProperty('--bg-glass', glass);
+            if (border) root.style.setProperty('--border-glass', border);
+            if (accent) root.style.setProperty('--accent-primary', accent);
+            if (glow) root.style.setProperty('--accent-glow', glow);
+        }
+
+        // --- WINDOW / NAV COMMANDS ---
+        function winCmd(cmd) { if (backend) backend.window_action(cmd); }
+        function navCmd(cmd) { if (backend) backend.nav_action(cmd); }
+
+        function goUrl() {
+            let url = document.getElementById('urlInput').value.trim();
+            if (!url) return;
+            if (backend) backend.go_url(url);
+        }
+
+        function addBookmark() { if (backend) backend.add_bookmark(); }
+        function copyCaptcha() { if (backend) backend.copy_captcha(); }
+
+        // --- MENUS ---
+        function showNativeMenu() {
+            if (backend) backend.show_settings_menu();
+        }
+
+        window.setProxyStatus = function (isOn) {
+            document.getElementById('proxyStatusBtn').innerHTML = isOn ? "🛡 PROXY: ON" : "🛡 PROXY: OFF";
+        };
+
+        // --- TABS RENDERING ---
+        window.syncTabs = function (tabsJson, activeIdx) {
+            tabsData = JSON.parse(tabsJson);
+            activeTabIndex = activeIdx;
+            renderTabs();
+        }
+
+        window.updateUrlBar = function (url) {
+            // Hide internal files
+            if (url.includes("home.html") || url.includes("splash.html")) {
+                document.getElementById('urlInput').value = "";
+            } else {
+                document.getElementById('urlInput').value = url;
+            }
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('tabBar');
+            container.innerHTML = '';
+
+            tabsData.forEach((tab, index) => {
+                const isActive = (index === activeTabIndex) ? 'active' : '';
+                const tabEl = document.createElement('div');
+                tabEl.className = `tab ${isActive}`;
+                tabEl.onclick = () => { if (backend) backend.switch_tab(index); };
+
+                let iconStr = "📄";
+                if (tab.url.includes("google.com")) iconStr = "🔍";
+                else if (tab.url.includes("github.com")) iconStr = "🐙";
+                else if (tab.url.includes("home.html")) iconStr = "🏠";
+
+                tabEl.innerHTML = `
+            <span style="font-size: 15px; margin-right: 8px; opacity: 0.8;">${iconStr}</span>
+            <span class="tab-title" title="${tab.title}">${tab.title}</span>
+            <span class="tab-close" onclick="closeTab(event, ${index})">✕</span>
+        `;
+                container.appendChild(tabEl);
+            });
+
+            // Add Tab button
+            const addBtn = document.createElement('div');
+            addBtn.className = 'add-tab-btn';
+            addBtn.innerHTML = '+';
+            addBtn.onclick = () => { if (backend) backend.new_tab(); };
+            container.appendChild(addBtn);
+        }
+
+        function closeTab(e, index) {
+            e.stopPropagation();
+            if (backend) backend.close_tab(index);
+        }
+
+        // --- DRAG LOGIC (Optional if native Qt frameless drag handles it, usually it doesn't without native hooking) ---
+        // Let's implement a mouse drag event that communicates to Python to move the window if -webkit-app-region: drag is ignored.
+        let isDragging = false;
+        let startX, startY;
+        document.getElementById('dragRegion').addEventListener('mousedown', (e) => {
+            // only drag on background, not on buttons 
+            if (e.target.closest('.window-controls')) return;
+            if (e.button === 0) { // left click
+                isDragging = true;
+                if (backend) backend.start_drag();
+            }
+        });
+        document.addEventListener('mouseup', () => { isDragging = false; });
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging && backend) backend.do_drag(e.screenX, e.screenY);
+        });
+
+    </script>
+</body>
+
+</html>

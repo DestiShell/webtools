@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>WebTools Network UI</title>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.5);
+            --panel-bg: rgba(255, 255, 255, 0.02);
+            --panel-border: rgba(255, 255, 255, 0.05);
+            --panel-hover: rgba(255, 255, 255, 0.04);
+            --glass-blur: blur(24px);
+
+            --status-2xx: #4ade80;
+            --status-3xx: #60a5fa;
+            --status-4xx: #facc15;
+            --status-5xx: #f87171;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(ellipse at top right, rgba(29, 78, 216, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom left, rgba(147, 51, 234, 0.15) 0%, transparent 50%);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            transition: background 0.5s ease;
+        }
+
+        /* ----- THEMES (From home.html) ----- */
+        body.theme-standard { color: var(--text-main); }
+        body.theme-blur { background-color: #000; }
+        body.theme-blur::before {
+            content: '';
+            position: absolute;
+            width: 150vw;
+            height: 150vh;
+            background: radial-gradient(circle at 40% 50%, rgba(59, 130, 246, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 60% 70%, rgba(139, 92, 246, 0.4) 0%, transparent 40%);
+            filter: blur(90px);
+            z-index: -1;
+            animation: drift 20s infinite alternate linear;
+        }
+        body.theme-liquid { background-color: #020202; background-image: linear-gradient(135deg, #020202 0%, #0a0a0f 100%); }
+        body.theme-amoled { background-color: #000000; background-image: none; border: 1px solid #111; }
+        body.theme-cyberpunk {
+            background-color: #050510;
+            background-image: radial-gradient(ellipse at bottom left, rgba(255, 0, 128, 0.15), transparent 40%),
+                radial-gradient(ellipse at top right, rgba(0, 255, 255, 0.15), transparent 40%);
+        }
+        body.theme-matrix {
+            background-color: #020a02;
+            background-image: radial-gradient(circle at center, rgba(0, 255, 0, 0.05) 0%, transparent 60%);
+        }
+        body.theme-ocean-hybrid { --bg-color: #0f172a; --accent: #06b6d4; background-color: var(--bg-color); background-image: none; }
+        body.theme-sunset { --bg-color: #1c0a14; --accent: #f43f5e; background-color: var(--bg-color); background-image: none; }
+        body.theme-neon-cyan { --bg-color: #083344; --accent: #22d3ee; background-color: var(--bg-color); background-image: none; }
+        body.theme-vaporwave { --bg-color: #2e1065; --accent: #f472b6; background-color: var(--bg-color); background-image: none; }
+        body.theme-forest { --bg-color: #064e3b; --accent: #34d399; background-color: var(--bg-color); background-image: none; }
+        body.theme-gold { --bg-color: #422006; --accent: #fbbf24; background-color: var(--bg-color); background-image: none; }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-5%, -5%) scale(1.05); }
+        }
+
+        /* ----- SIDEBAR (REQUESTS LIST) ----- */
+        .sidebar {
+            width: 340px;
+            min-width: 280px;
+            border-right: 1px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .search-box {
+            padding: 14px;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .search-box input {
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            outline: none;
+            transition: all 0.3s;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 10px var(--accent-glow);
+        }
+
+        .chip-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chip.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .request-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .request-list::-webkit-scrollbar, .tab-content::-webkit-scrollbar { width: 6px; }
+        .request-list::-webkit-scrollbar-thumb, .tab-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .req-item {
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+        }
+
+        .req-item:hover {
+            background: var(--panel-hover);
+            transform: translateY(-1px);
+        }
+
+        .req-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid var(--accent);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .req-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            gap: 6px;
+        }
+
+        .req-method { color: var(--accent); letter-spacing: 0.5px; }
+        .req-status.s2 { color: var(--status-2xx); }
+        .req-status.s3 { color: var(--status-3xx); }
+        .req-status.s4 { color: var(--status-4xx); }
+        .req-status.s5 { color: var(--status-5xx); }
+
+        .tag-pill {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-family: 'Inter', sans-serif;
+        }
+        .tag-STUDIO { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+        .tag-AUTO-PATCH { background: rgba(34, 211, 238, 0.2); color: #22d3ee; }
+        .tag-COOKIE { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+        .tag-BLOCKED { background: rgba(248, 113, 113, 0.2); color: #f87171; }
+        .tag-EDITED-REQ, .tag-EDITED-RES { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+
+        .req-url {
+            font-size: 12px;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ----- MAIN CONTENT ----- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--panel-border);
+            padding: 0 16px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: var(--glass-blur);
+            gap: 4px;
+        }
+
+        .tab {
+            padding: 18px 20px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .tab:hover { color: white; background: var(--panel-hover); }
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .badge-count {
+            background: rgba(59, 130, 246, 0.18);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            padding: 1px 6px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .tab-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: none;
+        }
+        .tab-content.active { display: block; }
+
+        /* ----- DETAILS VIEW ----- */
+        .details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .details-title { flex: 1; overflow: hidden; }
+        .details-title h2 {
+            margin: 0 0 8px 0;
+            font-size: 18px;
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .details-title h2 span#detMethod { color: var(--accent); }
+        .details-title h2 span#detUrl {
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .actions-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: var(--glass-blur);
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: var(--panel-hover);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        .btn-primary:hover { filter: brightness(1.15); }
+
+        .btn-purple {
+            background: rgba(168, 85, 247, 0.18);
+            color: #d8b4fe;
+            border-color: rgba(168, 85, 247, 0.4);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.22);
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin: 20px 0 10px 0;
+            letter-spacing: 1px;
+        }
+
+        .code-block {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 18px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: #e4e4e7;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-item {
+            display: flex;
+            margin-bottom: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            padding-bottom: 6px;
+        }
+        .header-key { color: #60a5fa; width: 200px; flex-shrink: 0; font-weight: 500; }
+        .header-val { color: #d4d4d8; word-break: break-all; }
+        .header-val.highlight { color: #fde047; }
+
+        .card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 22px;
+            backdrop-filter: var(--glass-blur);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .card h3 {
+            margin: 0 0 12px 0;
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            color: var(--text-main);
+        }
+
+        .url-input, .method-select {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--panel-border);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .url-input:focus, .method-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            margin: 12px 0;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .preview-strip {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid var(--panel-border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            margin: 10px 0;
+        }
+
+        .preview-pair {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--panel-border);
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+        .preview-pair b { color: #4ade80; }
+
+        .rules-list {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .rule-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--panel-border);
+            gap: 12px;
+        }
+
+        .rule-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+        .bg-req { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .bg-res { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+        .bg-blk { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        textarea.code-editor {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 14px;
+            color: #a3e635;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            resize: vertical;
+            outline: none;
+            min-height: 110px;
+        }
+
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            font-size: 15px;
+            font-family: 'Outfit', sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="🔍 Filter Requests..." oninput="applyTrafficFilter()">
+            <div class="chip-row">
+                <span class="chip active" onclick="setQuickFilter('all', this)">ALL</span>
+                <span class="chip" onclick="setQuickFilter('api', this)">JSON / API</span>
+                <span class="chip" onclick="setQuickFilter('modified', this)">PATCHED</span>
+                <span class="chip" onclick="setQuickFilter('errors', this)">4XX / 5XX</span>
+            </div>
+        </div>
+        <div class="request-list" id="requestList"></div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="tabs">
+            <div class="tab active" data-tab="pane-inspector" onclick="activateNamedTab('pane-inspector')">
+                📡 Inspector <span class="badge-count" id="reqCountBadge">0</span>
+            </div>
+            <div class="tab" data-tab="pane-autopatch" onclick="activateNamedTab('pane-autopatch')">
+                ⚡ Auto-Patcher <span class="badge-count" id="patchCountBadge">0</span>
+            </div>
+            <div class="tab" data-tab="pane-intercept" onclick="activateNamedTab('pane-intercept')">
+                🎯 Interceptor <span class="badge-count" id="interceptCountBadge">0</span>
+            </div>
+            <div class="tab" data-tab="pane-composer" onclick="activateNamedTab('pane-composer')">
+                ✍️ Composer
+            </div>
+            <div style="flex: 1"></div>
+            <button class="btn" style="padding: 6px 12px;" onclick="backend && backend.openCookieManager()">🍪 Cookies</button>
+            <button class="btn" style="padding: 6px 12px;" onclick="backend && backend.openPathScanner()">🔍 Paths</button>
+            <button class="btn btn-danger" style="padding: 6px 12px;" onclick="clearLogs()">🗑 Clear</button>
+        </div>
+
+        <!-- 1. INSPECTOR -->
+        <div id="pane-inspector" class="tab-content active">
+            <div id="detailsEmpty" class="empty-state">Select a request from the sidebar to view details.</div>
+
+            <div id="detailsContent" style="display: none;">
+                <div class="details-header">
+                    <div class="details-title">
+                        <h2><span id="detMethod">GET</span><span id="detUrl">https://example.com</span></h2>
+                        <div class="actions-row" style="margin-top:8px;">
+                            <span class="btn" style="cursor:default; padding:5px 10px;"><strong id="detStatus">200</strong></span>
+                            <span class="btn" style="cursor:default; padding:5px 10px; font-family:'JetBrains Mono';" id="detCtype">application/json</span>
+                        </div>
+                    </div>
+                    <div class="actions-row">
+                        <button class="btn btn-purple" onclick="openCurrentInStudio()">⚡ Open in Studio</button>
+                        <button class="btn" onclick="sendCurrentToAutoPatch()">🧩 Auto-Patch</button>
+                        <button class="btn btn-primary" onclick="sendCurrentToIntercept()">🎯 Intercept</button>
+                        <button class="btn" onclick="sendCurrentToComposer()">✍️ Composer</button>
+                        <button class="btn" onclick="copyCurl()">📋 cURL</button>
+                    </div>
+                </div>
+
+                <div class="section-title">Response Body 📦</div>
+                <div class="code-block" id="detRespBody" style="color: #4ade80;"></div>
+
+                <div class="section-title">Request Payload 📤</div>
+                <div class="code-block" id="detReqBody" style="color: #93c5fd;"></div>
+
+                <div class="section-title">Response Headers 📄</div>
+                <div class="code-block" id="detRespHeaders"></div>
+
+                <div class="section-title">Request Headers 📄</div>
+                <div class="code-block" id="detReqHeaders"></div>
+            </div>
+        </div>
+
+        <!-- 2. SMART AUTO-PATCHER -->
+        <div id="pane-autopatch" class="tab-content">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="margin:0;">⚡ Smart Case Network Auto-Patcher</h3>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                        <input type="checkbox" id="chkMasterAutoPatch" checked onchange="toggleMasterPatch(this.checked)">
+                        Engine Enabled
+                    </label>
+                </div>
+
+                <div class="form-grid">
+                    <div class="field-group">
+                        <span class="field-label">Search</span>
+                        <input type="text" id="apSearch" class="url-input" placeholder="Search string or regex..." oninput="updateSmartPreview()">
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">Replace</span>
+                        <input type="text" id="apReplace" class="url-input" placeholder="Replacement value..." oninput="updateSmartPreview()">
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">Case Mode</span>
+                        <select id="apMode" class="method-select" onchange="updateSmartPreview()">
+                            <option value="smart_case">Smart Case</option>
+                            <option value="exact">Exact Case</option>
+                            <option value="ignore_case">Ignore Case</option>
+                            <option value="regex">Regex</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">Boundary</span>
+                        <select id="apBoundary" class="method-select" onchange="updateSmartPreview()">
+                            <option value="anywhere">Anywhere</option>
+                            <option value="token">Whole Token / Word</option>
+                            <option value="json_str">Exact JSON String</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="field-group">
+                        <span class="field-label">Scope</span>
+                        <select id="apScope" class="method-select">
+                            <option value="both">Request &amp; Response</option>
+                            <option value="response">Response Only</option>
+                            <option value="request">Request Only</option>
+                            <option value="all">Headers + Bodies</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">Content Type</span>
+                        <select id="apCtype" class="method-select">
+                            <option value="all">All Text</option>
+                            <option value="json">JSON Only</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">URL Filter (Optional)</span>
+                        <input type="text" id="apUrl" class="url-input" placeholder="* or */api/*">
+                    </div>
+                    <div class="field-group">
+                        <span class="field-label">HTTP Status Override</span>
+                        <select id="apStatus" class="method-select">
+                            <option value="0">Keep Original</option>
+                            <option value="200">Force 200 OK (401/403)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="preview-strip" id="smartPreviewBox"></div>
+
+                <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+                    <button class="btn btn-primary" onclick="addAutoPatch()">➕ Add Auto-Patch Rule</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="margin:0;">Active Auto-Patch Rules</h3>
+                    <button class="btn btn-danger" onclick="backend && backend.clearAutoPatchRules()">Clear All</button>
+                </div>
+                <div class="rules-list" id="apRulesList"><div class="empty-state" style="height:50px;">No auto-patch rules.</div></div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3 style="margin:0;">Test Rules on Sample Payload</h3>
+                    <button class="btn" onclick="runSampleTest()">▶ Test</button>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                    <textarea id="sampleInput" class="code-editor" placeholder="Paste sample payload..."></textarea>
+                    <textarea id="sampleOutput" class="code-editor" style="color:#d4d4d8;" readonly placeholder="Patched output..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. INTERCEPTOR -->
+        <div id="pane-intercept" class="tab-content">
+            <div class="card">
+                <h3>Add Intercept Rule ✨</h3>
+                <div style="display:flex; gap:10px; margin-bottom:14px;">
+                    <input type="text" id="interceptUrlInput" class="url-input" style="flex:1;" placeholder="URL or pattern (e.g. */api/v1/auth*)">
+                </div>
+                <div class="actions-row">
+                    <button class="btn btn-primary" onclick="addRule('live_req')">🎯 Intercept Request</button>
+                    <button class="btn btn-purple" onclick="addRule('live_res')">🎯 Intercept Response</button>
+                    <button class="btn btn-danger" onclick="addRule('block')">🚫 Drop (403)</button>
+                </div>
+                <p style="font-size:12px; color:var(--text-muted); margin-top:12px;">
+                    Paused packets open in a separate floating window without opening Network or blocking clicks on the main website.
+                </p>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="margin:0;">Active Rules 🛡️</h3>
+                    <button class="btn btn-danger" onclick="backend && backend.clearRules()">Clear All</button>
+                </div>
+                <div class="rules-list" id="rulesList"></div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h3 style="margin:0;">Cookie Spoofer 🍪</h3>
+                    <button class="btn" onclick="backend && backend.openCookieManager()">Open Full Cookie Manager</button>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                    <div>
+                        <input type="text" id="cookieUrlInput" class="url-input" placeholder="URL pattern" style="width:100%; box-sizing:border-box; margin-bottom:8px;">
+                        <input type="text" id="cookieValInput" class="url-input" placeholder="Cookie string" style="width:100%; box-sizing:border-box; margin-bottom:8px;">
+                        <button class="btn btn-primary" onclick="addCookieUrl()">➕ Add URL Rule</button>
+                    </div>
+                    <div>
+                        <input type="text" id="cookieSearchInput" class="url-input" placeholder="Search in Cookie" style="width:100%; box-sizing:border-box; margin-bottom:8px;">
+                        <input type="text" id="cookieReplaceInput" class="url-input" placeholder="Replace with" style="width:100%; box-sizing:border-box; margin-bottom:8px;">
+                        <button class="btn btn-primary" onclick="addCookieReplace()">➕ Add Replace Rule</button>
+                    </div>
+                </div>
+                <div class="rules-list" id="cookieRulesList"></div>
+            </div>
+        </div>
+
+        <!-- 4. COMPOSER -->
+        <div id="pane-composer" class="tab-content">
+            <div style="display:flex; gap:10px; margin-bottom:16px; align-items:center;">
+                <select class="method-select" id="buildMethod">
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PUT</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                </select>
+                <input type="text" id="buildUrl" class="url-input" style="flex:1;" placeholder="https://api.example.com/send">
+                <label style="display:flex; align-items:center; gap:6px; color:var(--text-muted); font-size:12px;">
+                    <input type="checkbox" id="chkAttachCookies" checked>
+                    Attach Cookies
+                </label>
+                <button class="btn btn-primary" onclick="sendBuilderReq()">🚀 Send</button>
+            </div>
+
+            <div class="section-title" style="margin-top:0;">Headers 📄</div>
+            <textarea class="code-editor" id="buildHeaders" style="min-height:90px;" placeholder="Content-Type: application/json"></textarea>
+
+            <div class="section-title">Body 📦</div>
+            <textarea class="code-editor" id="buildBody" placeholder='{"key": "value"}'></textarea>
+
+            <div class="section-title">Response 📬</div>
+            <textarea class="code-editor" id="buildResponse" style="color:#d4d4d8;" readonly placeholder="Response will appear here..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        function applyTheme() {
+            const savedTheme = localStorage.getItem('wt_theme') || 'theme-standard';
+            document.body.className = savedTheme;
+        }
+        applyTheme();
+        window.addEventListener('storage', (e) => { if (e.key === 'wt_theme') applyTheme(); });
+
+        let backend = null;
+        let currentFid = null;
+        let currentDetail = null;
+        let activeQuickFilter = 'all';
+
+        if (typeof qt !== 'undefined') {
+            new QWebChannel(qt.webChannelTransport, function (channel) {
+                backend = channel.objects.bridge;
+                backend.uiLoaded();
+            });
+        }
+
+        window.activateNamedTab = function (tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-tab') === tabId));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === tabId));
+        };
+
+        function escapeHtml(s) {
+            return String(s || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        window.addRequestsBatch = function (items) {
+            const list = document.getElementById('requestList');
+            const frag = document.createDocumentFragment();
+
+            for (const item of items) {
+                let hostStr = '', pathStr = item.url;
+                try {
+                    const u = new URL(item.url);
+                    hostStr = u.hostname;
+                    pathStr = u.pathname + u.search;
+                } catch (e) {}
+
+                let sClass = 's2';
+                if (item.status.startsWith('3')) sClass = 's3';
+                else if (item.status.startsWith('4')) sClass = 's4';
+                else if (item.status.startsWith('5') || item.status === 'ERR') sClass = 's5';
+
+                const tagsHtml = (item.tags || [])
+                    .map(t => `<span class="tag-pill tag-${escapeHtml(t)}">${escapeHtml(t)}</span>`)
+                    .join('');
+
+                let div = document.getElementById('req-' + item.fid);
+                const isNew = !div;
+                if (isNew) {
+                    div = document.createElement('div');
+                    div.className = 'req-item';
+                    div.id = 'req-' + item.fid;
+                    div.onclick = () => selectRequest(item.fid);
+                }
+
+                div.dataset.search = `${item.method} ${item.url} ${item.status} ${item.ctype} ${(item.tags || []).join(' ')}`.toLowerCase();
+                div.dataset.ctype = (item.ctype || '').toLowerCase();
+                div.dataset.status = item.status;
+                div.dataset.tags = (item.tags || []).join(',');
+
+                div.innerHTML = `
+                    <div class="req-top">
+                        <span class="req-method">${escapeHtml(item.method)}</span>
+                        <span style="display:flex; gap:4px; align-items:center;">${tagsHtml}</span>
+                        <span class="req-status ${sClass}">${escapeHtml(item.status)}</span>
+                    </div>
+                    <div class="req-url">${escapeHtml(hostStr)}</div>
+                    <div class="req-url" style="color:var(--text-muted);">${escapeHtml(pathStr)}</div>
+                `;
+
+                if (!rowMatchesFilter(div)) div.style.display = 'none';
+                if (isNew) frag.insertBefore(div, frag.firstChild);
+            }
+
+            list.insertBefore(frag, list.firstChild);
+            while (list.children.length > 350) list.removeChild(list.lastChild);
+            document.getElementById('reqCountBadge').textContent = list.children.length;
+        };
+
+        async function selectRequest(fid) {
+            document.querySelectorAll('.req-item').forEach(e => e.classList.remove('active'));
+            const el = document.getElementById('req-' + fid);
+            if (el) el.classList.add('active');
+            currentFid = fid;
+
+            if (!backend) return;
+            const raw = await backend.getRequestDetails(fid);
+            let data = {};
+            try { data = JSON.parse(raw); } catch (e) { return; }
+            if (!data.url) return;
+            currentDetail = data;
+
+            document.getElementById('detailsEmpty').style.display = 'none';
+            document.getElementById('detailsContent').style.display = 'block';
+
+            document.getElementById('detMethod').textContent = data.method;
+            document.getElementById('detUrl').textContent = data.url;
+            document.getElementById('detStatus').textContent = data.status;
+            document.getElementById('detCtype').textContent = data.ctype || 'Unknown';
+
+            let respBody = data.resp_body || '';
+            try { respBody = JSON.stringify(JSON.parse(respBody), null, 2); } catch (e) {}
+            document.getElementById('detRespBody').textContent = respBody || '(empty)';
+
+            let reqBody = data.req_body || '';
+            try { reqBody = JSON.stringify(JSON.parse(reqBody), null, 2); } catch (e) {}
+            document.getElementById('detReqBody').textContent = reqBody || '(empty)';
+
+            renderHeaderBlock('detRespHeaders', data.resp_headers || {});
+            renderHeaderBlock('detReqHeaders', data.req_headers || {});
+        }
+
+        function renderHeaderBlock(id, obj) {
+            const entries = Object.entries(obj);
+            if (!entries.length) {
+                document.getElementById(id).textContent = 'No headers';
+                return;
+            }
+            document.getElementById(id).innerHTML = entries.map(([k, v]) => {
+                const hi = /auth|token|cookie/i.test(k);
+                return `<div class="header-item"><div class="header-key">${escapeHtml(k)}:</div><div class="header-val ${hi ? 'highlight' : ''}">${escapeHtml(v)}</div></div>`;
+            }).join('');
+        }
+
+        function setQuickFilter(mode, el) {
+            activeQuickFilter = mode;
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            applyTrafficFilter();
+        }
+
+        function rowMatchesFilter(row) {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (q && !(row.dataset.search || '').includes(q)) return false;
+            if (activeQuickFilter === 'api') return (row.dataset.ctype || '').includes('json') || (row.dataset.search || '').includes('/api/');
+            if (activeQuickFilter === 'modified') return Boolean(row.dataset.tags);
+            if (activeQuickFilter === 'errors') {
+                const st = row.dataset.status || '';
+                return st.startsWith('4') || st.startsWith('5') || st === 'ERR';
+            }
+            return true;
+        }
+
+        function applyTrafficFilter() {
+            document.querySelectorAll('.req-item').forEach(el => {
+                el.style.display = rowMatchesFilter(el) ? 'flex' : 'none';
+            });
+        }
+
+        function clearLogs() {
+            document.getElementById('requestList').innerHTML = '';
+            currentFid = null;
+            currentDetail = null;
+            document.getElementById('reqCountBadge').textContent = '0';
+            document.getElementById('detailsEmpty').style.display = 'flex';
+            document.getElementById('detailsContent').style.display = 'none';
+            if (backend) backend.clearLogs();
+        }
+
+        function openCurrentInStudio() { if (backend && currentDetail) backend.openInStudio(currentDetail.url); }
+        function sendCurrentToIntercept() {
+            if (!currentDetail) return;
+            document.getElementById('interceptUrlInput').value = currentDetail.url;
+            activateNamedTab('pane-intercept');
+        }
+        function sendCurrentToAutoPatch() {
+            if (!currentDetail) return;
+            document.getElementById('apUrl').value = currentDetail.url;
+            activateNamedTab('pane-autopatch');
+            document.getElementById('apSearch').focus();
+        }
+        function sendCurrentToComposer() {
+            if (!currentDetail) return;
+            document.getElementById('buildMethod').value = currentDetail.method.toUpperCase();
+            document.getElementById('buildUrl').value = currentDetail.url;
+            document.getElementById('buildHeaders').value = Object.entries(currentDetail.req_headers || {})
+                .filter(([k]) => !['content-length', 'accept-encoding', 'host'].includes(k.toLowerCase()))
+                .map(([k, v]) => `${k}: ${v}`).join('\n');
+            document.getElementById('buildBody').value = currentDetail.req_body || '';
+            activateNamedTab('pane-composer');
+        }
+        function copyCurl() { if (backend && currentFid) backend.copyCurl(currentFid); }
+
+        async function sendBuilderReq() {
+            if (!backend) return;
+            const m = document.getElementById('buildMethod').value;
+            const u = document.getElementById('buildUrl').value.trim();
+            const h = document.getElementById('buildHeaders').value;
+            const b = document.getElementById('buildBody').value;
+            const attach = document.getElementById('chkAttachCookies').checked;
+            if (!u) return;
+            document.getElementById('buildResponse').value = 'Sending...';
+            document.getElementById('buildResponse').value = await backend.sendCustomRequest(m, u, h, b, attach);
+        }
+
+        // --- SMART AUTO-PATCHER ---
+        function jsSmartCase(matched, replacement) {
+            if (!replacement) return '';
+            const alphas = [...matched].filter(c => /[a-zA-Zа-яА-ЯёЁ]/.test(c));
+            if (!alphas.length) return replacement;
+            const allUpper = alphas.every(c => c === c.toUpperCase() && c !== c.toLowerCase());
+            const allLower = alphas.every(c => c === c.toLowerCase() && c !== c.toUpperCase());
+            if (allUpper) return alphas.length >= 2 ? replacement.toUpperCase() : replacement[0].toUpperCase() + replacement.slice(1).toLowerCase();
+            if (allLower) return replacement.toLowerCase();
+            if (matched[0] === matched[0].toUpperCase() && alphas.slice(1).every(c => c === c.toLowerCase())) {
+                return replacement[0].toUpperCase() + replacement.slice(1).toLowerCase();
+            }
+            return matched[0] === matched[0].toUpperCase()
+                ? replacement[0].upper ? replacement[0].upper() : replacement[0].toUpperCase() + replacement.slice(1)
+                : replacement[0].toLowerCase() + replacement.slice(1);
+        }
+
+        function updateSmartPreview() {
+            const s = document.getElementById('apSearch').value;
+            const r = document.getElementById('apReplace').value;
+            const box = document.getElementById('smartPreviewBox');
+            if (!s) {
+                box.innerHTML = '<span style="color: var(--text-muted);">Preview appears when Search is entered.</span>';
+                return;
+            }
+            const mode = document.getElementById('apMode').value;
+            const vLow = s.toLowerCase(), vUp = s.toUpperCase(), vTitle = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+            const oLow = mode === 'smart_case' ? jsSmartCase(vLow, r) : r;
+            const oUp = mode === 'smart_case' ? jsSmartCase(vUp, r) : (mode === 'exact' ? '(unchanged)' : r);
+            const oTitle = mode === 'smart_case' ? jsSmartCase(vTitle, r) : (mode === 'exact' ? '(unchanged)' : r);
+
+            box.innerHTML = `
+                <span style="color: var(--text-muted);">Preview:</span>
+                <span class="preview-pair">"${escapeHtml(vLow)}" &rarr; <b>"${escapeHtml(oLow)}"</b></span>
+                <span class="preview-pair">"${escapeHtml(vUp)}" &rarr; <b>"${escapeHtml(oUp)}"</b></span>
+                <span class="preview-pair">"${escapeHtml(vTitle)}" &rarr; <b>"${escapeHtml(oTitle)}"</b></span>
+            `;
+        }
+
+        function toggleMasterPatch(enabled) { if (backend) backend.setAutoPatchMaster(enabled); }
+
+        function addAutoPatch() {
+            if (!backend) return;
+            const s = document.getElementById('apSearch').value;
+            const r = document.getElementById('apReplace').value;
+            const mode = document.getElementById('apMode').value;
+            const boundary = document.getElementById('apBoundary').value;
+            const scope = document.getElementById('apScope').value;
+            const ctype = document.getElementById('apCtype').value;
+            const urlPat = document.getElementById('apUrl').value.trim();
+            const stOv = parseInt(document.getElementById('apStatus').value || '0', 10);
+            if (!s && !stOv) return;
+            backend.createAutoPatchRule(s, r, mode, boundary, scope, ctype, urlPat, stOv);
+            document.getElementById('apSearch').value = '';
+            document.getElementById('apReplace').value = '';
+            updateSmartPreview();
+        }
+
+        window.syncAutoPatch = function (jsonStr) {
+            const state = JSON.parse(jsonStr);
+            document.getElementById('chkMasterAutoPatch').checked = Boolean(state.master);
+            const rules = state.rules || [];
+            document.getElementById('patchCountBadge').textContent = state.master ? rules.filter(r => r.enabled).length : 'OFF';
+
+            const box = document.getElementById('apRulesList');
+            if (!rules.length) {
+                box.innerHTML = '<div class="empty-state" style="height:50px;">No auto-patch rules.</div>';
+                return;
+            }
+            box.innerHTML = rules.map(r => `
+                <div class="rule-item">
+                    <div style="display:flex; align-items:center; gap:10px; overflow:hidden;">
+                        <input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="backend.toggleAutoPatchRule('${escapeHtml(r.id)}')">
+                        <span class="rule-badge bg-req">${escapeHtml(r.mode)}</span>
+                        <span style="font-family:'JetBrains Mono'; font-size:13px;">
+                            <span style="color:#60a5fa;">${escapeHtml(r.search || '(status)')}</span> &rarr;
+                            <span style="color:#4ade80;">${escapeHtml(r.replace)}</span>
+                            <span style="color:var(--text-muted); font-size:11px;">(${escapeHtml(r.boundary)} | ${escapeHtml(r.scope)} | ${escapeHtml(r.url_pattern || '*')})</span>
+                        </span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="badge-count">${r.hits || 0} hits</span>
+                        <button class="btn btn-danger" style="padding:5px 10px;" onclick="backend.removeAutoPatchRule('${escapeHtml(r.id)}')">×</button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        async function runSampleTest() {
+            if (!backend) return;
+            const raw = await backend.testAutoPatchSample(document.getElementById('sampleInput').value, 'https://example.com/api/test');
+            const parsed = JSON.parse(raw);
+            document.getElementById('sampleOutput').value = `// ${parsed.hits} replacement(s)\n` + parsed.patched;
+        }
+
+        function addRule(action) {
+            const url = document.getElementById('interceptUrlInput').value.trim();
+            if (url && backend) {
+                backend.addInterceptRule(url, action);
+                document.getElementById('interceptUrlInput').value = '';
+            }
+        }
+
+        window.updateRulesList = function (rulesJsonStr) {
+            const rules = JSON.parse(rulesJsonStr);
+            const entries = Object.entries(rules);
+            document.getElementById('interceptCountBadge').textContent = entries.filter(([, r]) => r.enabled !== false).length;
+            const list = document.getElementById('rulesList');
+            if (!entries.length) {
+                list.innerHTML = '<div class="empty-state" style="height:50px;">No active rules.</div>';
+                return;
+            }
+            list.innerHTML = entries.map(([url, r]) => {
+                let cls = 'bg-req', txt = 'REQ';
+                if (r.action === 'live_res') { cls = 'bg-res'; txt = 'RESP'; }
+                if (r.action === 'block') { cls = 'bg-blk'; txt = 'BLOCK'; }
+                return `
+                    <div class="rule-item">
+                        <div style="display:flex; align-items:center; gap:10px; overflow:hidden;">
+                            <input type="checkbox" ${r.enabled !== false ? 'checked' : ''} onchange="backend.toggleInterceptRule(${JSON.stringify(url).replace(/"/g, '&quot;')})">
+                            <span class="rule-badge ${cls}">${txt}</span>
+                            <span style="font-family:'JetBrains Mono'; font-size:13px;">${escapeHtml(url)}</span>
+                        </div>
+                        <button class="btn btn-danger" style="padding:5px 10px;" onclick="backend.removeRule(${JSON.stringify(url).replace(/"/g, '&quot;')})">×</button>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        function addCookieUrl() {
+            const u = document.getElementById('cookieUrlInput').value.trim();
+            const c = document.getElementById('cookieValInput').value.trim();
+            if (u && c && backend) backend.addCookieUrlRule(u, c);
+        }
+        function addCookieReplace() {
+            const s = document.getElementById('cookieSearchInput').value.trim();
+            const r = document.getElementById('cookieReplaceInput').value.trim();
+            if (s && backend) backend.addCookieReplaceRule(s, r);
+        }
+        window.updateCookieRulesList = function (jsonStr) {
+            const rules = JSON.parse(jsonStr);
+            const list = document.getElementById('cookieRulesList');
+            const out = [];
+            for (const [u, c] of Object.entries(rules.url_rules || {})) {
+                out.push(`<div class="rule-item"><span class="rule-badge bg-res">URL</span><span style="flex:1; font-family:'JetBrains Mono';">${escapeHtml(u)} &rarr; ${escapeHtml(c)}</span><button class="btn btn-danger" style="padding:5px 10px;" onclick="backend.removeCookieUrlRule(${JSON.stringify(u).replace(/"/g, '&quot;')})">×</button></div>`);
+            }
+            (rules.replace_rules || []).forEach((r, idx) => {
+                out.push(`<div class="rule-item"><span class="rule-badge bg-req">REPLACE</span><span style="flex:1; font-family:'JetBrains Mono';">${escapeHtml(r.search)} &rarr; ${escapeHtml(r.replace)}</span><button class="btn btn-danger" style="padding:5px 10px;" onclick="backend.removeCookieReplaceRule(${idx})">×</button></div>`);
+            });
+            list.innerHTML = out.length ? out.join('') : '<div class="empty-state" style="height:50px;">No cookie rules.</div>';
+        };
+
+        updateSmartPreview();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hacker Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-color: #09090b; --bg-glass: rgba(20, 20, 23, 0.7); --bg-panel: rgba(255, 255, 255, 0.03); --border-glass: rgba(255, 255, 255, 0.08); --accent-primary: #3b82f6; --accent-glow: rgba(59, 130, 246, 0.5); --text-main: #e4e4e7; --text-muted: #a1a1aa; --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --radius: 12px; }
+        * { box-sizing: border-box; outline: none; }
+        body { margin: 0; padding: 0; background-color: var(--bg-color); background-image: radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%); color: var(--text-main); font-family: 'Inter', sans-serif; height: 100vh; display: flex; overflow: hidden; font-size: 13px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; } ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .dot.js { background: #facc15; box-shadow: 0 0 5px rgba(250, 204, 21, 0.4); } .dot.html { background: #f97316; box-shadow: 0 0 5px rgba(249, 115, 22, 0.4); } .dot.css { background: #8b5cf6; box-shadow: 0 0 5px rgba(139, 92, 246, 0.4); }
+        .folder::before { content: "📂"; margin-right: 6px; filter: grayscale(1) opacity(0.7); }
+        .sidebar { width: 280px; background: var(--bg-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-right: 1px solid var(--border-glass); display: flex; flex-direction: column; z-index: 10; }
+        .brand { padding: 20px; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; color: white; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border-glass); }
+        .brand span { color: var(--accent-primary); text-shadow: 0 0 10px var(--accent-glow); }
+        .search-container { padding: 15px; }
+        .search-input { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); color: var(--text-main); padding: 8px 12px; border-radius: 6px; font-family: 'Inter', sans-serif; transition: all 0.3s; }
+        .search-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        .file-tree { flex: 1; padding: 0 10px; overflow-y: auto; }
+        .tree-item { padding: 8px 12px; margin-bottom: 2px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; color: var(--text-muted); transition: all 0.2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tree-item:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
+        .tree-item.active { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-left: none; }
+        .dump-section { padding: 15px; border-top: 1px solid var(--border-glass); background: rgba(0,0,0,0.2); }
+        .btn-main { width: 100%; background: linear-gradient(135deg, var(--accent-primary), #2563eb); color: white; border: none; padding: 10px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: transform 0.1s, box-shadow 0.3s; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn-main:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); }
+        .btn-main:active { transform: translateY(1px); }
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; background: transparent; position: relative; }
+        .top-bar { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--border-glass); }
+        .tabs { display: flex; gap: 5px; }
+        .tab { padding: 6px 16px; background: transparent; color: var(--text-muted); border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 8px; transition: all 0.2s; border: 1px solid transparent; }
+        .tab:hover { background: rgba(255,255,255,0.05); }
+        .tab.active { background: rgba(255,255,255,0.08); color: var(--text-main); border-color: var(--border-glass); box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .actions { display: flex; gap: 10px; }
+        .btn-icon { background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); color: var(--text-muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .btn-icon:hover { background: rgba(255,255,255,0.1); color: white; }
+        .btn-inject { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .btn-inject:hover { background: rgba(16, 185, 129, 0.2); box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+        .editor-area { flex: 1; display: flex; position: relative; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.6; }
+        .line-numbers { width: 60px; padding-top: 20px; text-align: right; padding-right: 20px; color: rgba(255,255,255,0.2); font-size: 13px; user-select: none; }
+        .code-container { flex: 1; padding: 20px 20px 20px 0; color: #d4d4d8; overflow: auto; white-space: pre; outline: none; }
+        .kwd { color: #c084fc; font-weight: 500; } .func { color: #60a5fa; } .str { color: #4ade80; } .num { color: #f472b6; } .com { color: #71717a; font-style: italic; } .op { color: #f59e0b; }
+        .status-bar { height: 30px; background: rgba(0,0,0,0.4); border-top: 1px solid var(--border-glass); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 11px; color: var(--text-muted); }
+        .status-indicator { display: flex; align-items: center; gap: 6px; }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-primary); box-shadow: 0 0 8px var(--accent-primary); }
+        .notification { position: absolute; bottom: 50px; right: 20px; background: rgba(20, 20, 23, 0.9); border: 1px solid var(--border-glass); padding: 12px 20px; border-radius: 8px; color: white; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: translateY(100px); opacity: 0; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 100; backdrop-filter: blur(10px); display: flex; align-items: center; gap: 10px; }
+        .notification.show { transform: translateY(0); opacity: 1; }
+        .notification.success { border-left: 3px solid var(--success); } .notification.info { border-left: 3px solid var(--accent-primary); }
+        .floating-search { position: absolute; top: 60px; right: 40px; background: #18181b; border: 1px solid var(--border-glass); padding: 8px; border-radius: 8px; display: flex; gap: 5px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); transform: scale(0.9) translateY(-20px); opacity: 0; pointer-events: none; transition: all 0.2s; }
+        .floating-search.active { transform: scale(1) translateY(0); opacity: 1; pointer-events: all; }
+    </style>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand"><div style="font-size: 18px">⚡</div><div>HACKER<span>STUDIO</span></div></div>
+        <div class="search-container">
+            <input type="text" class="search-input" placeholder="Search sources..." id="fileSearch" onkeyup="filterTree()">
+        </div>
+        <div style="padding: 0 20px; margin-bottom: 10px; font-size: 11px; color: var(--text-muted); font-weight: 600;">SOURCE TREE</div>
+        <div class="file-tree" id="fileTree"></div>
+        <div class="dump-section">
+            <button class="btn-main" onclick="dumpSite()">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
+                DOWNLOAD SITE
+            </button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="top-bar">
+            <div class="tabs" id="tabsContainer">
+                <div class="tab active" id="currentTab"><span class="dot html"></span> <span id="currentFileName">select_file...</span></div>
+            </div>
+            <div class="actions">
+                <button class="btn-icon" onclick="toggleFind()">🔍 Find</button>
+                <button class="btn-icon" onclick="resetCode()">↺ Reset</button>
+                <button class="btn-icon btn-inject" onclick="injectCode()">⚡ Inject Payload</button>
+            </div>
+        </div>
+
+        <div class="floating-search" id="findWidget">
+            <input type="text" id="findInput" class="search-input" style="width: 200px" placeholder="Find in file...">
+            <button class="btn-icon" onclick="findNext()">↓</button>
+            <button class="btn-icon" onclick="toggleFind()">✕</button>
+        </div>
+
+        <div class="editor-area">
+            <div class="line-numbers" id="lineNumbers">1</div>
+            <div class="code-container" id="editor" contenteditable="true" spellcheck="false"></div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">System Ready.</span>
+            </div>
+            <div style="display: flex; gap: 20px">
+                <span id="fileTypeLabel">Unknown</span>
+            </div>
+        </div>
+
+        <div class="notification" id="notification">
+            <div id="notifIcon">✅</div>
+            <div id="notifText">Message</div>
+        </div>
+    </div>
+
+    <script>
+        let backend = null;
+        let currentUrl = null;
+
+        // --- 1. СВЯЗЬ С PYTHON ---
+        window.onload = function() {
+            if (typeof qt !== 'undefined') {
+                new QWebChannel(qt.webChannelTransport, function(channel) {
+                    backend = channel.objects.backend;
+                    showNotification("Connected to Python Core", "info");
+                });
+            } else {
+                console.warn("Qt WebChannel not found. Run from Python.");
+            }
+        }
+
+        // --- 2. ФУНКЦИИ ВЫЗЫВАЕМЫЕ ИЗ PYTHON ---
+
+        // Добавить файл в дерево (Вызывается питоном когда прокси ловит запрос)
+        function addTreeItem(url, type) {
+            const container = document.getElementById('fileTree');
+
+            // Пропускаем дубликаты (простая проверка по тексту)
+            const items = container.getElementsByClassName('tree-item');
+            for(let item of items) {
+                if(item.dataset.url === url) return;
+            }
+
+            const div = document.createElement('div');
+            div.className = 'tree-item';
+            div.dataset.url = url; // Храним URL в атрибуте
+
+            // Иконка
+            let iconClass = 'html';
+            if (type.includes('javascript') || url.endsWith('.js')) iconClass = 'js';
+            else if (type.includes('css') || url.endsWith('.css')) iconClass = 'css';
+
+            // Имя файла
+            let name = url.split('/').pop();
+            if(!name) name = url;
+            if(name.includes('?')) name = name.split('?')[0]; // убираем GET параметры
+
+            div.innerHTML = `<span class="dot ${iconClass}"></span> ${name}`;
+
+            div.onclick = () => {
+                // UI: Выделение
+                document.querySelectorAll('.tree-item').forEach(el => el.classList.remove('active'));
+                div.classList.add('active');
+
+                // Logic: Запрос контента
+                loadFile(url, name, iconClass);
+            };
+
+            container.appendChild(div);
+        }
+
+        // Установка текста в редактор (Ответ от питона)
+        function setEditorContent(text) {
+            const editor = document.getElementById('editor');
+            editor.innerText = text;
+            updateLineNumbers();
+            highlightSyntax(); // Применяем подсветку
+        }
+
+        // --- 3. ЛОГИКА ИНТЕРФЕЙСА ---
+
+        function loadFile(url, name, type) {
+            currentUrl = url;
+            document.getElementById('currentFileName').innerText = name;
+            document.getElementById('currentFileName').className = `dot ${type}`;
+            document.getElementById('statusText').innerText = "Loading...";
+
+            if(backend) {
+                backend.request_content(url);
+            }
+        }
+
+        function dumpSite() {
+            if(backend) {
+                showNotification("Downloading site...", "info");
+                backend.dump_site();
+            }
+        }
+
+        function injectCode() {
+            if(!currentUrl || !backend) return;
+
+            const code = document.getElementById('editor').innerText;
+            backend.inject_code(currentUrl, code);
+
+            // Visual feedback
+            const dot = document.getElementById('statusDot');
+            dot.style.background = '#ef4444';
+            dot.style.boxShadow = '0 0 10px #ef4444';
+            document.getElementById('statusText').innerText = "INJECTED";
+            document.getElementById('statusText').style.color = '#ef4444';
+            showNotification('Payload Injected Successfully', 'success');
+        }
+
+        function resetCode() {
+            if(!currentUrl || !backend) return;
+            backend.reset_code(currentUrl);
+
+            // Visual feedback
+            const dot = document.getElementById('statusDot');
+            dot.style.background = 'var(--accent-primary)';
+            dot.style.boxShadow = '0 0 8px var(--accent-primary)';
+            document.getElementById('statusText').innerText = "Original Restored";
+            document.getElementById('statusText').style.color = 'var(--text-muted)';
+            showNotification('Restored original code', 'info');
+
+            // Reload content
+            backend.request_content(currentUrl);
+        }
+
+        // --- 4. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+
+        function updateLineNumbers() {
+            const lines = document.getElementById('editor').innerText.split('\n').length;
+            const nums = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+            document.getElementById('lineNumbers').innerHTML = nums;
+        }
+
+        document.getElementById('editor').addEventListener('input', updateLineNumbers);
+
+        function filterTree() {
+            const input = document.getElementById('fileSearch').value.toLowerCase();
+            const items = document.querySelectorAll('.tree-item');
+            items.forEach(item => {
+                const text = item.innerText.toLowerCase();
+                item.style.display = text.includes(input) ? 'flex' : 'none';
+            });
+        }
+
+        function toggleFind() {
+            document.getElementById('findWidget').classList.toggle('active');
+            if(document.getElementById('findWidget').classList.contains('active')){
+                document.getElementById('findInput').focus();
+            }
+        }
+
+        function findNext() {
+            const val = document.getElementById('findInput').value;
+            if(window.find(val)) {
+                // Native browser find
+            } else {
+                showNotification("Not found", "info");
+            }
+        }
+
+        function showNotification(msg, type) {
+            const notif = document.getElementById('notification');
+            document.getElementById('notifText').innerText = msg;
+            notif.className = `notification ${type} show`;
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+
+        // Простейшая подсветка синтаксиса (чтобы было красиво как в примере)
+        // Внимание: contenteditable плохо работает с сложной подсветкой, это визуальная эмуляция
+        function highlightSyntax() {
+            // Это базовая реализация. Для полной IDE нужен Monaco Editor,
+            // но мы используем твой HTML/CSS.
+            // Мы не меняем HTML contenteditable напрямую при вводе, чтобы не ломать курсор,
+            // но при загрузке файла можем раскрасить.
+            const editor = document.getElementById('editor');
+            let html = editor.innerText;
+
+            // Keywords
+            html = html.replace(/\b(function|var|let|const|class|return|if|else|async|await|this|new)\b/g, '<span class="kwd">$1</span>');
+            // Functions
+            html = html.replace(/\b([a-zA-Z_]\w*)\s*\(/g, '<span class="func">$1</span>(');
+            // Strings (simple)
+            html = html.replace(/(".*?")/g, '<span class="str">$1</span>');
+            // Comments
+            html = html.replace(/(\/\/.*)/g, '<span class="com">$1</span>');
+
+            editor.innerHTML = html;
+        }
+
+    </script>
+</body>
+</html>

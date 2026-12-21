@@ -1,0 +1,11 @@
+{
+  "master_enabled": true,
+  "auto_patch_rules": [],
+  "cookie_rules": {
+    "url_rules": {},
+    "replace_rules": [],
+    "strip_httponly": false,
+    "strip_secure": false,
+    "strip_samesite": false
+  }
+}

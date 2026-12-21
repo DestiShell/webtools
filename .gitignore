@@ -1,0 +1,12 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# IDE
+.idea/
+.vscode/
+
+# Runtime profiles, caches & logs
+data/profiles/
+data/logs/
+*.tmp
