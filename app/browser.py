@@ -181,8 +181,8 @@ class BrowserMainWindow(QMainWindow):
         self.current_theme_name = "theme-standard"
         self.current_theme_bg = default_C["bg"]
         self.current_theme_glow = QColor(139, 92, 246, 30)
-        self.current_theme_glass = QColor(5, 5, 8, 230)
-        self.current_theme_accent = QColor(59, 130, 246, 30)
+        self.current_theme_glass = QColor(16, 16, 18, 230)
+        self.current_theme_accent = QColor(143, 178, 255, 30)
         self.current_theme_border = QColor(255, 255, 255, 12)
 
         self.setWindowTitle("WebTools Browser Pro (Webtools)")
@@ -480,9 +480,9 @@ class BrowserMainWindow(QMainWindow):
             self.current_theme_accent = QColor(244, 63, 94, 30)
             self.current_theme_border = QColor(255, 255, 255, 20)
         else:
-            self.current_theme_glow = QColor(139, 92, 246, 30)
-            self.current_theme_glass = QColor(5, 5, 8, 230)
-            self.current_theme_accent = QColor(59, 130, 246, 30)
+            self.current_theme_glow = QColor(143, 178, 255, 40)
+            self.current_theme_glass = QColor(16, 16, 18, 230)
+            self.current_theme_accent = QColor(143, 178, 255, 30)
             self.current_theme_border = QColor(255, 255, 255, 12)
 
         self.setStyleSheet(new_stylesheet)

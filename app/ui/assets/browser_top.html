@@ -5,16 +5,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Browser Top UI</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #09090b;
-            --bg-glass: rgba(5, 5, 8, 0.7);
+            /* Эти 5 переменных синхронизируются из Python (applyThemeVars) */
+            --bg-color: #0A0A0B;
+            --bg-glass: rgba(16, 16, 18, 0.72);
             --border-glass: rgba(255, 255, 255, 0.08);
-            --accent-primary: #3b82f6;
-            --accent-glow: rgba(59, 130, 246, 0.3);
-            --text-main: #e4e4e7;
-            --text-muted: #a1a1aa;
+            --accent-primary: #8FB2FF;
+            --accent-glow: rgba(143, 178, 255, 0.28);
+
+            /* Текст — один цвет, разные альфы */
+            --text-1: rgba(255, 255, 255, 0.92);
+            --text-2: rgba(255, 255, 255, 0.60);
+            --text-3: rgba(255, 255, 255, 0.40);
+            --text-4: rgba(255, 255, 255, 0.24);
+
+            --line-soft: rgba(255, 255, 255, 0.05);
+            --surface-3: rgba(255, 255, 255, 0.06);
+            --surface-4: rgba(255, 255, 255, 0.10);
+
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+            --t-fast: 160ms;
+            --r-sm: 6px;
+            --r-md: 8px;
         }
 
         * {
@@ -26,39 +41,57 @@
 
         body {
             background-color: var(--bg-color);
-            color: var(--text-main);
+            color: var(--text-2);
             font-family: 'Inter', sans-serif;
             font-size: 13px;
+            letter-spacing: -0.01em;
             overflow: hidden;
             user-select: none;
+            -webkit-font-smoothing: antialiased;
             display: flex;
             flex-direction: column;
             height: 100vh;
         }
 
+        /* ---------- Titlebar ---------- */
         .titlebar {
             height: 30px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-left: 10px;
+            padding-left: 14px;
             -webkit-app-region: drag;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, transparent 100%);
-            border-bottom: 1px solid var(--border-glass);
         }
 
         .brand {
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            color: var(--text-muted);
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            color: var(--text-3);
         }
 
-        .brand span {
-            color: var(--accent-primary);
+        .brand-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .brand b {
+            color: var(--text-1);
+            font-weight: 600;
+        }
+
+        .brand .ver {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-4);
+            letter-spacing: 0;
+            padding-left: 2px;
         }
 
         .window-controls {
@@ -68,90 +101,102 @@
         }
 
         .win-btn {
-            width: 40px;
+            width: 42px;
             height: 100%;
             background: transparent;
             border: none;
-            color: var(--text-muted);
+            color: var(--text-3);
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 14px;
         }
 
+        .win-btn svg { width: 13px; height: 13px; }
+
         .win-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: var(--text-main);
+            background: var(--surface-4);
+            color: var(--text-1);
         }
 
         .win-btn.close:hover {
-            background: rgba(239, 68, 68, 0.8);
-            color: white;
+            background: #E5484D;
+            color: #fff;
         }
 
+        /* ---------- Tab bar ---------- */
         .tab-bar {
             display: flex;
-            align-items: center;
-            padding: 8px 10px 0 10px;
-            gap: 4px;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);
+            align-items: flex-end;
+            padding: 0 8px;
+            gap: 2px;
+            height: 40px;
+            border-bottom: 1px solid var(--line-soft);
             overflow-x: auto;
             flex-wrap: nowrap;
-            height: 40px;
+            -webkit-app-region: no-drag;
         }
 
-        .tab-bar::-webkit-scrollbar {
-            display: none;
-        }
+        .tab-bar::-webkit-scrollbar { display: none; }
 
         .tab {
-            min-width: 120px;
+            flex: 0 1 auto;
+            min-width: 46px;
             max-width: 200px;
             height: 32px;
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 8px 8px 0 0;
             display: flex;
             align-items: center;
-            padding: 0 10px;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: 1px solid transparent;
-            border-bottom: none;
+            gap: 8px;
+            padding: 0 6px 0 11px;
+            cursor: default;
+            border-radius: var(--r-md) var(--r-md) 0 0;
+            color: var(--text-3);
+            position: relative;
+            transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
         }
 
-        .tab:first-child {
-            border-left: 1px solid transparent;
-        }
-
-        .tab:hover {
-            background: rgba(255, 255, 255, 0.08);
-        }
+        .tab:hover { background: var(--surface-3); color: var(--text-2); }
 
         .tab.active {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: var(--border-glass);
-            border-bottom: 1px solid transparent;
-            color: var(--text-main);
-            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.2);
-            position: relative;
-            z-index: 2;
+            background: var(--surface-4);
+            color: var(--text-1);
         }
+
+        /* тонкая акцентная линия под активной вкладкой */
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 0;
+            height: 1.5px;
+            border-radius: 2px;
+            background: var(--accent-primary);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .tab-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-4);
+            flex-shrink: 0;
+            transition: background var(--t-fast) var(--ease);
+        }
+
+        .tab.active .tab-dot { background: var(--accent-primary); }
 
         .tab-title {
             flex: 1;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            font-size: 13px;
-            color: var(--text-muted);
+            font-size: 12.5px;
+            font-weight: 400;
         }
 
-        .tab.active .tab-title {
-            color: var(--text-main);
-            font-weight: 500;
-        }
+        .tab.active .tab-title { font-weight: 500; }
 
         .tab-close {
             width: 18px;
@@ -159,42 +204,40 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 50%;
-            cursor: pointer;
-            font-size: 12px;
-            color: transparent;
-            transition: all 0.2s;
+            border-radius: var(--r-sm);
+            flex-shrink: 0;
+            opacity: 0;
+            color: var(--text-3);
+            transition: opacity var(--t-fast) var(--ease), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
         }
 
-        .tab:hover .tab-close {
-            color: var(--text-muted);
-        }
+        .tab-close svg { width: 11px; height: 11px; }
+
+        .tab:hover .tab-close,
+        .tab.active .tab-close { opacity: 1; }
 
         .tab-close:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: var(--text-main) !important;
+            background: var(--surface-4);
+            color: var(--text-1);
         }
 
         .add-tab-btn {
-            width: 28px;
-            height: 28px;
+            width: 30px;
+            height: 30px;
+            flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 18px;
-            color: var(--text-muted);
-            transition: all 0.2s;
-            margin-left: 5px;
-            background: transparent;
-            border: none;
+            border-radius: var(--r-sm);
+            cursor: default;
+            color: var(--text-3);
+            transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+            margin-bottom: 1px;
         }
 
-        .add-tab-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-        }
+        .add-tab-btn svg { width: 15px; height: 15px; }
+
+        .add-tab-btn:hover { background: var(--surface-3); color: var(--text-1); }
     </style>
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 </head>
@@ -202,11 +245,20 @@
 <body>
 
     <div class="titlebar" id="dragRegion">
-        <div class="brand">⚡ WEB<span>TOOLS</span> <span>PRO</span></div>
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span><b>webtools</b> <span class="ver">v1.1</span></span>
+        </div>
         <div class="window-controls">
-            <button class="win-btn" onclick="winCmd('min')">—</button>
-            <button class="win-btn" onclick="winCmd('max')">☐</button>
-            <button class="win-btn close" onclick="winCmd('close')">✕</button>
+            <button class="win-btn" onclick="winCmd('min')" title="Свернуть">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="win-btn" onclick="winCmd('max')" title="Развернуть">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+            </button>
+            <button class="win-btn close" onclick="winCmd('close')" title="Закрыть">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+            </button>
         </div>
     </div>
 
@@ -216,6 +268,9 @@
         let backend = null;
         let tabsData = [];
         let activeTabIndex = -1;
+
+        const ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+        const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
         window.onload = function () {
             if (typeof qt !== 'undefined') {
@@ -242,6 +297,10 @@
             renderTabs();
         }
 
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         function renderTabs() {
             const container = document.getElementById('tabBar');
             container.innerHTML = '';
@@ -250,18 +309,22 @@
                 const isActive = (index === activeTabIndex) ? 'active' : '';
                 const tabEl = document.createElement('div');
                 tabEl.className = `tab ${isActive}`;
+                tabEl.title = tab.title;
                 tabEl.onclick = () => { if (backend) backend.switch_tab(index); };
 
                 tabEl.innerHTML = `
-            <span class="tab-title" title="${tab.title}">${tab.title}</span>
-            <span class="tab-close" onclick="closeTab(event, ${index})">✕</span>
-        `;
+                    <span class="tab-dot"></span>
+                    <span class="tab-title">${escapeHtml(tab.title)}</span>
+                    <span class="tab-close" title="Закрыть вкладку">${ICON_CLOSE}</span>
+                `;
+                tabEl.querySelector('.tab-close').onclick = (e) => closeTab(e, index);
                 container.appendChild(tabEl);
             });
 
             const addBtn = document.createElement('div');
             addBtn.className = 'add-tab-btn';
-            addBtn.innerHTML = '+';
+            addBtn.title = 'Новая вкладка';
+            addBtn.innerHTML = ICON_PLUS;
             addBtn.onclick = () => { if (backend) backend.new_tab(); };
             container.appendChild(addBtn);
         }
@@ -283,7 +346,6 @@
         document.addEventListener('mousemove', (e) => {
             if (isDragging && backend) backend.do_drag(e.screenX, e.screenY);
         });
-
     </script>
 </body>
 

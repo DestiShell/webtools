@@ -5,16 +5,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Browser Bottom UI</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #09090b;
-            --bg-glass: rgba(5, 5, 8, 0.7);
+            /* Синхронизируется из Python (applyThemeVars) */
+            --bg-color: #0A0A0B;
+            --bg-glass: rgba(16, 16, 18, 0.72);
             --border-glass: rgba(255, 255, 255, 0.08);
-            --accent-primary: #3b82f6;
-            --accent-glow: rgba(59, 130, 246, 0.3);
-            --text-main: #e4e4e7;
-            --text-muted: #a1a1aa;
+            --accent-primary: #8FB2FF;
+            --accent-glow: rgba(143, 178, 255, 0.28);
+
+            --text-1: rgba(255, 255, 255, 0.92);
+            --text-2: rgba(255, 255, 255, 0.60);
+            --text-3: rgba(255, 255, 255, 0.40);
+            --text-4: rgba(255, 255, 255, 0.24);
+
+            --surface-input: rgba(0, 0, 0, 0.28);
+            --surface-3: rgba(255, 255, 255, 0.06);
+            --surface-4: rgba(255, 255, 255, 0.10);
+
+            --ok: #4ADE80;
+
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+            --t-fast: 160ms;
+            --r-sm: 6px;
+            --r-md: 8px;
+            --r-pill: 999px;
         }
 
         * {
@@ -26,11 +43,12 @@
 
         body {
             background-color: var(--bg-color);
-            /* The background is only shown briefly or as fallback */
-            color: var(--text-main);
+            color: var(--text-2);
             font-family: 'Inter', sans-serif;
             font-size: 13px;
+            letter-spacing: -0.01em;
             overflow: hidden;
+            -webkit-font-smoothing: antialiased;
             display: flex;
             height: 100vh;
         }
@@ -40,102 +58,137 @@
             flex: 1;
             display: flex;
             align-items: center;
-            padding: 0 10px;
+            padding: 0 12px;
             gap: 10px;
             background: var(--bg-glass);
-            backdrop-filter: blur(15px);
-            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border-top: 1px solid var(--border-glass);
-            position: relative;
-        }
-
-        .toolbar::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: radial-gradient(circle at center, var(--accent-glow) 0%, transparent 70%);
         }
 
         .nav-actions {
             display: flex;
-            gap: 4px;
+            gap: 2px;
+            flex-shrink: 0;
         }
 
         .icon-btn {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid transparent;
-            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            color: var(--text-2);
             width: 32px;
             height: 32px;
-            border-radius: 6px;
+            border-radius: var(--r-sm);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 16px;
-            transition: all 0.2s;
+            transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease);
         }
 
-        .icon-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: var(--text-main);
-            border-color: var(--border-glass);
-        }
+        .icon-btn svg { width: 17px; height: 17px; }
 
-        .url-bar-container {
+        .icon-btn:hover { background: var(--surface-4); color: var(--text-1); }
+        .icon-btn:active { background: var(--surface-3); }
+
+        /* ---------- Omnibox ---------- */
+        .url-bar {
             flex: 1;
             display: flex;
             align-items: center;
-            background: rgba(0, 0, 0, 0.3);
+            gap: 8px;
+            background: var(--surface-input);
             border: 1px solid var(--border-glass);
-            border-radius: 20px;
-            padding: 0 12px;
-            height: 32px;
-            transition: all 0.3s;
-            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+            border-radius: var(--r-pill);
+            padding: 0 6px 0 14px;
+            height: 34px;
+            transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
         }
 
-        .url-bar-container:focus-within {
+        .url-bar:hover { background: rgba(0, 0, 0, 0.34); }
+
+        .url-bar:focus-within {
             border-color: var(--accent-primary);
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2), inset 0 2px 5px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+            background: rgba(0, 0, 0, 0.38);
         }
+
+        .url-icon {
+            display: flex;
+            color: var(--text-3);
+            flex-shrink: 0;
+        }
+
+        .url-icon svg { width: 14px; height: 14px; }
+        .url-bar:focus-within .url-icon { color: var(--accent-primary); }
+        .url-icon.secure { color: var(--ok); }
 
         .url-input {
             flex: 1;
             background: transparent;
             border: none;
-            color: var(--text-main);
+            color: var(--text-1);
             font-size: 13px;
-            padding: 0 8px;
             font-family: 'Inter', sans-serif;
+            letter-spacing: -0.01em;
         }
 
-        .url-input::placeholder {
-            color: rgba(255, 255, 255, 0.3);
+        .url-input::placeholder { color: var(--text-4); }
+
+        .tools {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
         }
 
-        .btn-go {
-            background: var(--accent-primary);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            padding: 4px 12px;
-            font-size: 11px;
+        .tool-sep {
+            width: 1px;
+            height: 20px;
+            background: var(--border-glass);
+            margin: 0 4px;
+        }
+
+        .icon-btn.bookmark.active { color: var(--accent-primary); }
+
+        /* MCP — тихий моно-чип со статус-точкой */
+        .mcp-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 26px;
+            padding: 0 10px;
+            border-radius: var(--r-pill);
+            background: var(--surface-3);
+            border: 1px solid var(--border-glass);
+            color: var(--text-2);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
             font-weight: 600;
+            letter-spacing: 0.06em;
             cursor: pointer;
-            box-shadow: 0 2px 10px var(--accent-glow);
-            transition: transform 0.1s;
+            transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
         }
 
-        .btn-go:hover {
-            transform: scale(1.05);
+        .mcp-chip:hover { background: var(--surface-4); color: var(--text-1); border-color: var(--border-glass); }
+
+        .mcp-chip .pulse {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ok);
+            box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5);
+            animation: pulse 2.4s var(--ease) infinite;
         }
 
-        .btn-go:active {
-            transform: scale(0.95);
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.45); }
+            70% { box-shadow: 0 0 0 5px rgba(74, 222, 128, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .mcp-chip .pulse { animation: none; }
         }
     </style>
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
@@ -144,27 +197,46 @@
 <body>
     <div class="toolbar">
         <div class="nav-actions">
-            <button class="icon-btn" onclick="navCmd('back')" title="Back">←</button>
-            <button class="icon-btn" onclick="navCmd('forward')" title="Forward">→</button>
-            <button class="icon-btn" onclick="navCmd('reload')" title="Reload">↻</button>
+            <button class="icon-btn" onclick="navCmd('back')" title="Назад">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="icon-btn" onclick="navCmd('forward')" title="Вперёд">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="icon-btn" onclick="navCmd('reload')" title="Обновить">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+            </button>
         </div>
 
-        <div class="url-bar-container">
-            <span style="color: rgba(255,255,255,0.3); padding-right: 5px;">🔎</span>
-            <input type="text" id="urlInput" class="url-input" placeholder="Search or type a URL...">
-            <button class="btn-go" onclick="goUrl()">GO</button>
+        <div class="url-bar">
+            <span class="url-icon" id="urlIcon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-3.5-3.5"/></svg>
+            </span>
+            <input type="text" id="urlInput" class="url-input" placeholder="Поиск или адрес сайта" spellcheck="false" autocomplete="off">
         </div>
 
-        <div class="nav-actions">
-            <button class="icon-btn" style="color:#f59e0b" onclick="addBookmark()" title="Bookmark">★</button>
-            <button class="icon-btn" onclick="copyCaptcha()" title="Copy Captcha">🤖</button>
-            <button class="icon-btn" style="width:auto; padding:0 9px; font-size:11px; font-weight:700; color:#34d399; border:1px solid rgba(52,211,153,0.3);" onclick="openMcpHub()" title="AI MCP Server Hub">MCP</button>
-            <button class="icon-btn" id="btnSettings" onclick="showNativeMenu()" title="Settings">⚙</button>
+        <div class="tools">
+            <button class="icon-btn bookmark" onclick="addBookmark()" title="В закладки">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17.3l-5.4 3.1 1.4-6.1-4.6-4 6.1-.5L12 4l2.5 5.8 6.1.5-4.6 4 1.4 6.1z"/></svg>
+            </button>
+            <button class="icon-btn" onclick="copyCaptcha()" title="Скопировать токен капчи">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+            </button>
+            <div class="tool-sep"></div>
+            <button class="mcp-chip" onclick="openMcpHub()" title="AI MCP сервер">
+                <span class="pulse"></span>MCP
+            </button>
+            <button class="icon-btn" id="btnSettings" onclick="showNativeMenu()" title="Инструменты и настройки">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="14" y2="7"/><line x1="18" y1="7" x2="20" y2="7"/><circle cx="16" cy="7" r="2"/><line x1="4" y1="17" x2="8" y2="17"/><line x1="12" y1="17" x2="20" y2="17"/><circle cx="10" cy="17" r="2"/></svg>
+            </button>
         </div>
     </div>
 
     <script>
         let backend = null;
+
+        const ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-3.5-3.5"/></svg>';
+        const ICON_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
         window.onload = function () {
             if (typeof qt !== 'undefined') {
@@ -172,7 +244,6 @@
                     backend = channel.objects.backend;
                 });
             }
-
             document.getElementById('urlInput').addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') goUrl();
             });
@@ -195,19 +266,33 @@
             if (backend) backend.go_url(url);
         }
 
-        function addBookmark() { if (backend) backend.add_bookmark(); }
-        function copyCaptcha() { if (backend) backend.copy_captcha(); }
-        function openMcpHub() { if (backend) backend.menu_action('tools_mcp'); }
-
-        function showNativeMenu() {
-            if (backend) backend.show_settings_menu();
+        function addBookmark() {
+            if (backend) backend.add_bookmark();
+            const b = document.querySelector('.icon-btn.bookmark');
+            b.classList.add('active');
+            setTimeout(() => b.classList.remove('active'), 1200);
         }
 
+        function copyCaptcha() { if (backend) backend.copy_captcha(); }
+        function openMcpHub() { if (backend) backend.menu_action('tools_mcp'); }
+        function showNativeMenu() { if (backend) backend.show_settings_menu(); }
+
         window.updateUrlBar = function (url) {
+            const input = document.getElementById('urlInput');
+            const icon = document.getElementById('urlIcon');
             if (url.includes("home.html") || url.includes("splash.html")) {
-                document.getElementById('urlInput').value = "";
+                input.value = "";
+                icon.className = 'url-icon';
+                icon.innerHTML = ICON_SEARCH;
             } else {
-                document.getElementById('urlInput').value = url;
+                input.value = url;
+                if (url.startsWith('https://')) {
+                    icon.className = 'url-icon secure';
+                    icon.innerHTML = ICON_LOCK;
+                } else {
+                    icon.className = 'url-icon';
+                    icon.innerHTML = ICON_SEARCH;
+                }
             }
         }
     </script>
